@@ -4,7 +4,7 @@ import { resolve, dirname } from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'dist');
-// dist is generated output. Rebuild it cleanly so removed application assets cannot survive.
+// dist is generated output. Rebuild it cleanly so stale assets cannot survive.
 if (dirname(output) !== resolve(root)) throw new Error('Build output must be inside the repository.');
 const existing = await lstat(output).catch(error => { if (error.code !== 'ENOENT') throw error; });
 if (existing?.isSymbolicLink()) throw new Error('Refusing to replace a linked build directory.');

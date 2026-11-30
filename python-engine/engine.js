@@ -7,7 +7,7 @@ import { WorkerClient } from './worker-client.js';
 
 const OPERATION_STATUS = { run: 'running', compile: 'compiling', inspect: 'inspecting', diagnose: 'diagnosing' };
 
-/** A browser engine with no application, editor, or rendering dependencies. */
+/** An embeddable browser Python engine: execution and compiler inspection only. */
 export class PythonEngine {
   constructor(options = {}) {
     this.callbacks = {};

@@ -92,7 +92,7 @@ print(Image.new("RGB", (1, 1), "red").getpixel((0, 0)))`);
     assert(r.stdout === 'Hello\n50\n' && !r.error, 'stdout is exact');
     r = await run('print("α🙂", end="")'); assert(r.stdout === 'α🙂', 'Unicode and no trailing newline');
     r = await run('import sys\nsys.stderr.write("diagnostic\\n")'); assert(r.stderr === 'diagnostic\n' && !r.error, 'stderr is separate');
-    for (const [source, error] of [['def :', 'SyntaxError'], ['print(missing_name)', 'NameError'], ['1 + "a"', 'TypeError'], ['import no_such_pylab_module', 'ModuleNotFoundError'], ['1 / 0', 'ZeroDivisionError']]) {
+    for (const [source, error] of [['def :', 'SyntaxError'], ['print(missing_name)', 'NameError'], ['1 + "a"', 'TypeError'], ['import no_such_engine_module', 'ModuleNotFoundError'], ['1 / 0', 'ZeroDivisionError']]) {
       r = await run(source); assert(r.error.includes(error) && r.errorLine === 1, `${error} traceback and source line`);
       if (error === 'SyntaxError') assert(!Object.hasOwn(r, 'bytecode') && r.errorKind === 'syntax', 'run syntax errors have no inspection artifacts');
     }

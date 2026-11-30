@@ -1,9 +1,16 @@
-import { RUNTIME_BASE, RUNTIME_FILES, LOAD_TIMEOUT_MS, PYODIDE_VERSION } from './config.js';
+import { RUNTIME_BASE, RUNTIME_FILES, RUNTIME_SHA256, LOAD_TIMEOUT_MS, PYODIDE_VERSION } from './config.js';
 import { PACKAGE_BY_ID } from './packages.js';
 
 let pending;
 let pendingInspector;
 const packageDownloads = new Map();
+
+/** Hex SHA-256 of downloaded bytes, or null when WebCrypto is unavailable (non-secure context). */
+async function sha256Hex(bytes) {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
 /** Cache immutable runtime assets across Stop/retry, without caching a failed download. */
 export function loadRuntimeAssets() {
   if (pending) return pending;
@@ -18,7 +25,13 @@ export function loadRuntimeAssets() {
     }
     try {
       const [files, workerSource, executor] = await Promise.all([
-        Promise.all(RUNTIME_FILES.map(async name => [name, await read(new URL(name, RUNTIME_BASE).href, true)])),
+        Promise.all(RUNTIME_FILES.map(async name => {
+          const bytes = await read(new URL(name, RUNTIME_BASE).href, true);
+          const digest = await sha256Hex(bytes);
+          if (digest !== null && digest !== RUNTIME_SHA256[name])
+            throw new Error(`The pinned Pyodide runtime file ${name} failed its integrity check.`);
+          return [name, bytes];
+        })),
         read(new URL('./worker.js', import.meta.url).href),
         read(new URL('./executor.py', import.meta.url).href),
       ]);

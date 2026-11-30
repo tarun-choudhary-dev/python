@@ -762,11 +762,11 @@ test('CSP, iframe isolation and absent JS bridges remain in production sources',
   assert.match(sandbox, /request.operation = data.operation/);
 });
 
-test('engine modules have no editor, application or rendering dependencies', async () => {
+test('engine modules stay free of DOM, rendering and external-package dependencies', async () => {
   for (const name of await readdir(new URL('../python-engine/', import.meta.url))) {
     if (!name.endsWith('.js')) continue;
     const text = await readFile(new URL('../python-engine/' + name, import.meta.url), 'utf8');
-    assert.doesNotMatch(text, /from ['"][^'"]*(?:ui\/|editor\/|controller|app\.js|view\.js)/);
-    assert.doesNotMatch(text, /\b(?:document|CodeMirror|HTMLElement)\b/);
+    assert.doesNotMatch(text, /from ['"](?!\.)/);
+    assert.doesNotMatch(text, /\b(?:document|window|HTMLElement|customElements)\b/);
   }
 });
