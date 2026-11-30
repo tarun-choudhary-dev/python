@@ -2,8 +2,6 @@ SHARE-ALIKE COMMERCIAL LICENSE (SACL) v1.0
 
 Copyright (c) 2026 Tarun Choudhary ("Licensor"). All rights reserved except as granted below.
 
-DRAFT NOTICE: This is a custom source-available license. It is NOT the GNU AGPL and NOT an OSI "open source" license. Have a lawyer review it before relying on it.
-
 1. WHAT THIS COVERS
 This license applies to any work (code, text, assets, documentation) whose repository, file or notice says it is licensed under the Share-Alike Commercial License (SACL), or includes this license text (the "Software"). The Licensor may use SACL for many different projects. It covers only the original material written by the Licensor in each of them. Third-party components bundled or loaded by the Software (for example Pyodide and CodeMirror in the Licensor's web projects) are not covered. They stay under their own licenses, which still apply to them. The Licensor claims no rights over them.
 
