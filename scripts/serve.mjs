@@ -24,5 +24,5 @@ export function serve(root, port = 4173) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const server = await serve(root, Number(process.env.PORT || 4173));
-  console.log(`Python engine modules: http://127.0.0.1:${server.address().port}/index.js (no application UI)`);
+  console.log(`Python engine modules: http://127.0.0.1:${server.address().port}/index.js`);
 }

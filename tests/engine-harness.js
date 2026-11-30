@@ -1,4 +1,4 @@
-/** Public API integration tests: a blank host page, no PYLAB application code. */
+/** Public API integration tests on a blank host page. */
 export async function runEngineTests(entry = new URL('../index.js', import.meta.url).href) {
   const { createPythonEngine } = await import(entry);
   const checks = [], states = [], completed = [];
@@ -28,7 +28,7 @@ export async function runEngineTests(entry = new URL('../index.js', import.meta.
     const info = await engine.initialize();
     assert(engine.ready() && /^3\./.test(info.pythonVersion) && info.version === '0.29.3', 'initialize confirms pinned runtime');
     assert(document.body.children.length === 1 && document.body.children[0].tagName === 'IFRAME',
-      'the engine creates only its hidden sandbox, without an application UI');
+      'the engine creates only its hidden sandbox iframe');
     const frame = document.querySelector('iframe');
     assert(frame.hidden && frame.getAttribute('sandbox') === 'allow-scripts' && frame.contentDocument === null,
       'runtime iframe is hidden and opaque-origin');
@@ -46,9 +46,9 @@ export async function runEngineTests(entry = new URL('../index.js', import.meta.
       }
       try { void parent.document.body; observed.parentDOM = false; }
       catch (error) { observed.parentDOM = error.name === 'SecurityError'; }
-      try { indexedDB.open('phase6-probe'); observed.indexedDB = false; }
+      try { indexedDB.open('engine-probe'); observed.indexedDB = false; }
       catch (error) { observed.indexedDB = error.name === 'SecurityError'; }
-      try { await caches.open('phase6-probe'); observed.caches = false; }
+      try { await caches.open('engine-probe'); observed.caches = false; }
       catch (error) { observed.caches = error.name === 'SecurityError'; }
       let violation = false;
       addEventListener('securitypolicyviolation', event => {
@@ -58,7 +58,7 @@ export async function runEngineTests(entry = new URL('../index.js', import.meta.
       catch { observed.fetch = violation; }
       await new Promise(resolve => setTimeout(resolve, 0));
       observed.fetch = observed.fetch || violation;
-      parent.postMessage({ phase6Probe: observed }, '*');
+      parent.postMessage({ engineProbe: observed }, '*');
     })();</script>`;
     const probeFrame = document.createElement('iframe');
     probeFrame.hidden = true;
@@ -66,10 +66,10 @@ export async function runEngineTests(entry = new URL('../index.js', import.meta.
     const probeResult = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Sandbox policy probe timed out')), 5000);
       addEventListener('message', function received(event) {
-        if (event.source !== probeFrame.contentWindow || !event.data?.phase6Probe) return;
+        if (event.source !== probeFrame.contentWindow || !event.data?.engineProbe) return;
         clearTimeout(timer);
         removeEventListener('message', received);
-        resolve(event.data.phase6Probe);
+        resolve(event.data.engineProbe);
       });
     });
     probeFrame.srcdoc = sandboxHtml.replace('</body>', probeCode + '</body>');
@@ -200,7 +200,7 @@ export async function runEngineTests(entry = new URL('../index.js', import.meta.
     assert(result.stdout === 'x + 1\n' && !result.error, 'SymPy integration works with its dependency');
     await rejects(engine.loadPackages(['requests']), 'INVALID_PACKAGES');
 
-    result = await run('import builtins, sys\nbuiltins._pylab_phase5 = 123\nsys._pylab_phase5 = 456\nopen("/tmp/pylab-phase5.txt", "w").write("saved")');
+    result = await run('import builtins, sys\nbuiltins._engine_probe_state = 123\nsys._engine_probe_state = 456\nopen("/tmp/engine-probe.txt", "w").write("saved")');
     assert(result.status === 'completed', 'interpreter mutations and virtual files can exist before reset');
 
     const beforeResetGeneration = engine.getState().generation;
@@ -209,7 +209,7 @@ export async function runEngineTests(entry = new URL('../index.js', import.meta.
       engine.getAvailablePackages().every(item => item.status === 'unloaded'), 'reset changes generation and unloads packages');
     result = await run('import numpy');
     assert(result.error?.includes('ModuleNotFoundError'), 'reset destroys the loaded interpreter');
-    result = await run('import builtins, sys, os\nprint(hasattr(builtins, "_pylab_phase5"), hasattr(sys, "_pylab_phase5"), os.path.exists("/tmp/pylab-phase5.txt"))');
+    result = await run('import builtins, sys, os\nprint(hasattr(builtins, "_engine_probe_state"), hasattr(sys, "_engine_probe_state"), os.path.exists("/tmp/engine-probe.txt"))');
     assert(result.stdout === 'False False False\n', 'reset clears builtins, module changes and virtual files');
     const loading = engine.loadPackages(['pandas']);
     const loadingCancelled = rejects(loading, 'CANCELLED');

@@ -22,9 +22,12 @@
     if (bytes.length > prefix.length || value.length > available || (!available && bytes.length)) truncated = true;
     if (channel === 'stdout') stdout += value.slice(0, available);
     else stderr += value.slice(0, available);
-    if (runId && performance.now() - lastStream > 80) {
-      lastStream = performance.now();
-      send({ type: 'stream', id: runId, stdout, stderr, truncated });
+    if (runId) {
+      const now = performance.now();
+      if (now - lastStream > 80) {
+        lastStream = now;
+        send({ type: 'stream', id: runId, stdout, stderr, truncated });
+      }
     }
     return bytes.length;
   }

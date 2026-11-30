@@ -2,7 +2,7 @@
 
 A reusable browser Python engine built on **Pyodide 0.29.3 / CPython**. It executes Python, compiles without execution, returns diagnostics, and exposes real tokens, AST nodes, code objects, instructions, bytecode and disassembly.
 
-This repository now contains the engine itself. The former PYLAB editor, themes, menus, snapshots, Compare, Trace navigation and CodeMirror have been removed. There is no application page or backend. Consumers provide their own interface.
+This repository contains the engine itself: no application page and no backend. Consumers provide their own interface.
 
 ## Use it from a browser application
 
@@ -63,7 +63,7 @@ Consumer application / future IDE
 
 `run` compiles and executes directly through `executor.py`; it does not load or produce tokens, AST, code-object metadata, bytecode or disassembly. `compile`, `inspect` and `diagnose` load `inspector.py` on demand and never execute source. Compilation returns serializable metadata, not a live code object, executable handle or transferable CPython bytecode format. Inspection locations are authentic CPython positions.
 
-There is one runtime implementation. `PythonEngine` owns public lifecycle and package state; the private WorkerClient owns request identity, matching, timeouts and transport failures. The runtime adapter retains the opaque iframe and MessageChannel. Worker responses are validated before public result mapping. These modules have no dependency on the removed PYLAB application.
+There is one runtime implementation. `PythonEngine` owns public lifecycle and package state; the private WorkerClient owns request identity, matching, timeouts and transport failures. The runtime adapter retains the opaque iframe and MessageChannel. Worker responses are validated before public result mapping.
 
 ~~~text
 index.js                   Public entry point
@@ -128,7 +128,7 @@ The existing security boundary is retained:
 - The runtime iframe uses `sandbox="allow-scripts"` with an opaque origin.
 - Its worker inherits restrictive CSP, including `connect-src 'none'`.
 - The public `js`/`pyodide_js` bridge is removed. Chromium tests confirm attempted Python imports of common DOM, network and storage APIs fail.
-- Runtime and package assets are fetched by the host from the pinned CDN; the worker's replacement fetch has only a fixed in-memory asset map and no network fallback.
+- Runtime and package assets are fetched by the host from the pinned CDN; the five pinned runtime files are SHA-256-verified after download when WebCrypto is available, and Pyodide verifies package wheels against the pinned lockfile. The worker's replacement fetch has only a fixed in-memory asset map and no network fallback.
 - Python has a virtual in-memory filesystem, not access to the host filesystem.
 - Source, output, exception text and inspection artifacts are bounded. The execution watchdog terminates the sandbox, including an infinite loop.
 - Operation IDs and runtime generations reject stale streams, results, package confirmations and lifecycle messages.
@@ -161,10 +161,10 @@ npm run build
 npm run test:runtime -- --built
 ~~~
 
-`test:runtime` starts a temporary static server and headless Chromium and exercises the real opaque iframe, worker and CPython. With `--built`, it verifies the complete `dist/` file list, compares copied assets with source and checks the release metadata before its public API tests import `dist/index.js`; without it, they import the source entry. The direct runtime suite uses source assets in either mode. Set `CHROME_PATH` if Chrome/Edge is not in a detected location. Runtime/package download access is required. It retains the existing runtime regression suite and adds public engine API tests; UI-specific tests were removed along with the UI.
+`test:runtime` starts a temporary static server and headless Chromium and exercises the real opaque iframe, worker and CPython. With `--built`, it verifies the complete `dist/` file list, compares copied assets with source and checks the release metadata before its public API tests import `dist/index.js`; without it, they import the source entry. The direct runtime suite uses source assets in either mode. Set `CHROME_PATH` if Chrome/Edge is not in a detected location. Runtime/package download access is required. It runs the runtime regression suite and the public engine API tests.
 
 `build` recreates the generated `dist/` directory with the root entry, engine modules, runtime assets and documentation. The generated package metadata omits development scripts and their Node tooling requirement. It deliberately has no `index.html`. Mount these assets in the consumer application and import `index.js`. Keep companion assets beside the modules; bundlers must copy the worker, executor, optional inspector and sandbox without changing their relative URLs. For a local package-manager consumer, run `npm pack ./dist` and install the resulting tarball in that consumer; no registry publication is needed.
 
-`npm run dev` serves source assets on `http://127.0.0.1:4173/index.js`. The blank `tests/harness.html` is only a browser test fixture. CI runs tests and builds the engine; the former automatic application deployment is removed.
+`npm run dev` serves source assets on `http://127.0.0.1:4173/index.js`. The blank `tests/harness.html` is only a browser test fixture. CI runs tests and builds the engine.
 
 The original repository license is retained. See [THIRD_PARTY.md](THIRD_PARTY.md) for runtime licenses.

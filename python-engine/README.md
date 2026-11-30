@@ -119,7 +119,7 @@ Positions preserve the existing runtime conventions:
 - End positions are exclusive. Missing locations are `null`; tokens may omit missing end positions.
 - Instruction `codeId` connects an instruction to its code object. AST `parentId`/`children` connect bounded nodes.
 
-An IDE must convert these positions to its editor's coordinate system if needed. The engine does not contain trace selection or display mappings.
+A consuming application must convert these positions to its own coordinate system if needed. The engine returns data only; display mapping is the consumer's concern.
 
 ## Events
 
@@ -177,7 +177,7 @@ Each rejected promise uses `PythonEngineError` with `name`, `message`, `code` an
 | `TIMEOUT` | Initialization or operation deadline; active operations start replacement |
 | `RUNTIME_FAILURE` | Runtime initialization, worker or transport failure; active failures start replacement |
 
-Runtime generations and monotonically increasing request IDs reject stale messages. Callers still own source revision tracking: compare the request/source revision with the current editor before displaying a result.
+Runtime generations and monotonically increasing request IDs reject stale messages. Callers still own source revision tracking: compare the request's source revision with the current source before displaying a result.
 
 ## Package result
 

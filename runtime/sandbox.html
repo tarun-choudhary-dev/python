@@ -10,7 +10,7 @@
     if (connected || event.source !== parent || event.data !== 'pylab-connect' || event.ports.length !== 1) return;
     connected = true;
     const port = event.ports[0];
-    let worker, limits;
+    let worker, limits, revokeUrl = () => {};
     port.onmessage = ({ data }) => {
       if (!data || typeof data !== 'object' || Array.isArray(data)) return;
       if (data.type === 'init' && !worker) {
@@ -21,16 +21,18 @@
           return;
         }
         limits = data.limits;
-        const url = URL.createObjectURL(new Blob([data.assets.workerSource], { type: 'text/javascript' }));
+        let url = URL.createObjectURL(new Blob([data.assets.workerSource], { type: 'text/javascript' }));
         worker = new Worker(url, { name: 'pylab-python' });
-        URL.revokeObjectURL(url);
+        // Revoke only after the worker proves it loaded: revoking immediately can race worker startup.
+        revokeUrl = () => { if (url) { URL.revokeObjectURL(url); url = null; } };
         worker.onmessage = event => {
+          revokeUrl();
           const reply = event.data;
           if (reply && typeof reply === 'object' && !Array.isArray(reply) &&
               ['ready', 'stream', 'result', 'package-result', 'fatal'].includes(reply.type)) port.postMessage(reply);
           else port.postMessage({ type: 'fatal', message: 'The Python worker sent an invalid message.' });
         };
-        worker.onerror = () => port.postMessage({ type: 'fatal', message: 'The Python worker stopped unexpectedly. Retry to start a fresh runtime.' });
+        worker.onerror = () => { revokeUrl(); port.postMessage({ type: 'fatal', message: 'The Python worker stopped unexpectedly. Retry to start a fresh runtime.' }); };
         worker.onmessageerror = () => port.postMessage({ type: 'fatal', message: 'The Python worker sent an unreadable response.' });
         worker.postMessage({ type: 'init', assets: data.assets, limits: data.limits, packageCatalog: data.packageCatalog });
       } else if ((data.type === 'run' || data.type === 'analysis') && worker) {
@@ -54,6 +56,7 @@
       } else if (data.type === 'stop') {
         worker?.terminate();
         worker = null;
+        revokeUrl();
         port.close();
       }
     };

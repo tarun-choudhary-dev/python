@@ -39,6 +39,8 @@ export class PyodideRuntime {
         this.port.onmessageerror = () => {
           if (generation === this.generation) this.fail('The Python sandbox sent an unreadable response.');
         };
+        // The opaque origin cannot be named as a target origin, so the sandbox itself verifies
+        // the sender is its parent window and accepts exactly one connection.
         this.frame.contentWindow.postMessage('pylab-connect', '*', [channel.port2]);
       };
       this.onFrameError = () => {

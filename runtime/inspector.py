@@ -71,7 +71,7 @@ def _pylab_make_inspector():
         def label(node):
             name = type(node).__name__
             for key in ("name", "id", "attr", "value"):
-                if key in ("value",) and not isinstance(node, ast.Constant):
+                if key == "value" and not isinstance(node, ast.Constant):
                     continue
                 if hasattr(node, key):
                     value = getattr(node, key)
